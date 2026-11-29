@@ -10,7 +10,7 @@ describe('pesan penolakan saat menambah barang ke sesi', () => {
       KPS_INVALID_QUANTITY: 'lebih dari 0',
       KPS_TEXT_TOO_LONG: 'maksimal 200',
       KPS_CONFLICT: 'sudah ada di sesi',
-      KPS_PHOTO_NOT_FOUND: 'belum ditambahkan',
+      KPS_PHOTO_NOT_FOUND: 'tidak diterapkan',
       KPS_INVALID_PHOTO_PATH: 'tidak valid',
     }
     for (const [code, part] of Object.entries(expected)) {
@@ -26,7 +26,7 @@ describe('pesan penolakan saat menambah barang ke sesi', () => {
   })
 
   it('kegagalan foto tidak menyiratkan barang tersimpan', () => {
-    expect(sessionMessageForCode('KPS_PHOTO_NOT_FOUND')).toContain('belum ditambahkan')
-    expect(sessionMessageForCode('KPS_INVALID_PHOTO_PATH')).toContain('belum ditambahkan')
+    expect(sessionMessageForCode('KPS_PHOTO_NOT_FOUND')).toContain('tidak diterapkan')
+    expect(sessionMessageForCode('KPS_INVALID_PHOTO_PATH')).toContain('tidak diterapkan')
   })
 })

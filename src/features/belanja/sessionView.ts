@@ -32,6 +32,8 @@ export interface SessionItemView {
   direct: boolean
   // allow_fraction_snapshot: pecahan jumlah aktual mengikuti snapshot (FR-012).
   allowFraction: boolean
+  // Barang manual (tanpa produk katalog): hanya barang ini yang dapat diberi foto susulan (T-F).
+  manual: boolean
 }
 
 export interface StatusGroup {
@@ -81,6 +83,7 @@ function toItemView(i: SessionItemRow): SessionItemView {
     photoPath: i.photo_path_snapshot,
     direct: i.source_item_id === null,
     allowFraction: i.allow_fraction_snapshot,
+    manual: i.product_id === null,
   }
 }
 

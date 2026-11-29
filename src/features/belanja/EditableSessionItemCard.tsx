@@ -15,7 +15,9 @@ import { SessionItemCard } from './SessionItemCard'
 import { setPriceActualPayload, setQuantityActualPayload, setStatusPayload } from './sessionPayloads'
 import { STATUS_LABEL, type SessionItemView } from './sessionView'
 import { ITEM_STATUSES, type ItemStatus } from './types'
+import { DirectItemControls } from './DirectItemControls'
 import type { Checklist } from './useChecklist'
+import type { DirectItems } from './useDirectItems'
 
 type Editing = 'quantity' | 'price' | null
 
@@ -64,11 +66,13 @@ export function EditableSessionItemCard({
   item,
   photoUrl,
   checklist,
+  direct,
   online,
 }: {
   item: SessionItemView
   photoUrl: string | undefined
   checklist: Checklist
+  direct: DirectItems
   online: boolean
 }) {
   const { items: itemOps, bulk } = checklist
@@ -78,6 +82,11 @@ export function EditableSessionItemCard({
     () => itemOps.getItem(item.id),
   )
   const bulkState = useSyncExternalStore(bulk.subscribe, bulk.getState, bulk.getState)
+  const photo = useSyncExternalStore(
+    direct.subscribe,
+    () => direct.getPhoto(item.id),
+    () => direct.getPhoto(item.id),
+  )
   const [editing, setEditing] = useState<Editing>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | undefined>(undefined)
@@ -85,7 +94,7 @@ export function EditableSessionItemCard({
   const busy = op.phase === 'sending'
   const awaitingRetry = op.phase === 'failed' && op.failure !== null && op.failure.retryable
   const bulkHolds = bulkState.phase === 'confirm' || bulkState.phase === 'running' || bulkState.phase === 'halted'
-  const blocked = busy || awaitingRetry || bulkHolds || !online
+  const blocked = busy || awaitingRetry || bulkHolds || !online || photo.phase === 'uploading'
   const locked = busy || awaitingRetry
 
   function open(kind: 'quantity' | 'price') {
@@ -140,7 +149,7 @@ export function EditableSessionItemCard({
   }
 
   async function retry() {
-    const out = await itemOps.retry(item.id)
+    const out = await direct.retry(item.id)
     if (out.status === 'ok') setEditing(null)
   }
 
@@ -252,7 +261,11 @@ export function EditableSessionItemCard({
         </form>
       )}
 
-      <ItemFailure op={op} online={online} onRetry={() => void retry()} onDismiss={() => itemOps.dismiss(item.id)} />
+      {item.direct ? (
+        <DirectItemControls item={item} checklist={checklist} direct={direct} online={online} />
+      ) : null}
+
+      <ItemFailure op={op} online={online} onRetry={() => void retry()} onDismiss={() => direct.dismiss(item.id)} />
     </SessionItemCard>
   )
 }

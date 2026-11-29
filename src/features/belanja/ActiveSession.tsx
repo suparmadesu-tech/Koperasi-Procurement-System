@@ -10,6 +10,7 @@ import { EditableSessionItemCard } from './EditableSessionItemCard'
 import type { ActiveView } from './sessionView'
 import type { SessionItemRow } from './types'
 import { useChecklist } from './useChecklist'
+import { useDirectItems } from './useDirectItems'
 
 export function ActiveSession({
   view,
@@ -26,6 +27,7 @@ export function ActiveSession({
 }) {
   const online = useOnline()
   const checklist = useChecklist(workspaceId)
+  const direct = useDirectItems(workspaceId, checklist)
   const inCart = (view.groups.find((g) => g.status === 'in_cart')?.items ?? []).map((i) => ({
     id: i.id,
     name: i.name,
@@ -91,6 +93,7 @@ export function ActiveSession({
                   item={i}
                   photoUrl={i.photoPath ? photoUrls[i.photoPath] : undefined}
                   checklist={checklist}
+                  direct={direct}
                   online={online}
                 />
               ))}

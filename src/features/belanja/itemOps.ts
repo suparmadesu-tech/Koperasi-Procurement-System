@@ -9,7 +9,13 @@ export type SessionSubmit = (
   options: SubmitOptions,
 ) => Promise<ListOpResult>
 
-export type ItemOpType = 'session_set_status' | 'session_set_quantity_actual' | 'session_set_price_actual'
+export type ItemOpType =
+  | 'session_set_status'
+  | 'session_set_quantity_actual'
+  | 'session_set_price_actual'
+  | 'session_set_quantity_needed'
+  | 'session_delete_item'
+  | 'session_set_photo'
 export type ItemFailureKind = 'network' | 'offline' | 'rejected' | 'unexpected'
 
 export interface ItemFailure {

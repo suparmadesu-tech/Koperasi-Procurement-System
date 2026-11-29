@@ -20,8 +20,8 @@ const SESSION_MESSAGES: Record<string, string> = {
   KPS_INVALID_QUANTITY: 'Jumlah harus lebih dari 0 dan paling banyak 3 angka di belakang koma.',
   KPS_TEXT_TOO_LONG: 'Teks terlalu panjang. Nama maksimal 200 karakter, satuan 50, catatan 1000.',
   KPS_CONFLICT: 'Barang dengan ID ini sudah ada di sesi. Muat ulang untuk melihatnya.',
-  KPS_PHOTO_NOT_FOUND: 'Berkas foto belum ada di penyimpanan, jadi barang belum ditambahkan. Coba lagi atau tambahkan tanpa foto.',
-  KPS_INVALID_PHOTO_PATH: 'Lokasi foto tidak valid, jadi barang belum ditambahkan. Coba lagi atau tambahkan tanpa foto.',
+  KPS_PHOTO_NOT_FOUND: 'Berkas foto belum ada di penyimpanan, jadi perubahan ini tidak diterapkan. Unggah ulang fotonya.',
+  KPS_INVALID_PHOTO_PATH: 'Lokasi foto tidak valid, jadi perubahan ini tidak diterapkan. Unggah ulang fotonya.',
 }
 
 export function sessionMessageForCode(code: string | null | undefined, serverMessage?: string): string {
