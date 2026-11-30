@@ -149,3 +149,24 @@ export function buildHistoryDetail(
     items: live.map(toItemView),
   }
 }
+
+// Nama pengguna dari tabel profiles (FR-041). Baris tanpa nama dibuang: tampilan memakai
+// teks cadangan, tidak menebak nama.
+export function buildNameMap(rows: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!Array.isArray(rows)) return out
+  for (const r of rows) {
+    if (typeof r !== 'object' || r === null) continue
+    const { id, full_name: fullName } = r as { id?: unknown; full_name?: unknown }
+    if (typeof id !== 'string' || typeof fullName !== 'string') continue
+    const name = fullName.trim()
+    if (name !== '') out[id] = name
+  }
+  return out
+}
+
+// ID pengguna yang namanya perlu dicari untuk satu sesi.
+export function nameIds(session: SessionRow): string[] {
+  const ids = [session.started_by, session.ended_by].filter((v): v is string => v !== null)
+  return Array.from(new Set(ids))
+}

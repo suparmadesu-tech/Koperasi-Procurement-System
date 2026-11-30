@@ -5,6 +5,7 @@ import { ProductAdmin } from './ProductAdmin'
 import { TaxonomyAdmin } from './TaxonomyAdmin'
 import { useCatalog } from './useCatalog'
 import { useOnline } from './useOnline'
+import { ExportPanel } from '../ekspor/ExportPanel'
 
 const TABS = [
   { id: 'barang', label: 'Barang' },
@@ -68,6 +69,8 @@ export function AdminView({ workspaceId }: { workspaceId: string }) {
           <TaxonomyAdmin kind="unit" workspaceId={workspaceId} rows={data.units} online={online} />
         )}
       </div>
+
+      <ExportPanel workspaceId={workspaceId} />
     </div>
   )
 }

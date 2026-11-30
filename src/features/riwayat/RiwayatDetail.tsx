@@ -52,8 +52,8 @@ function HistoryItemCard({ item, photoUrl }: { item: HistoryItemView; photoUrl: 
 
 export function RiwayatDetail({ workspaceId, sessionId }: { workspaceId: string; sessionId: string }) {
   const valid = isSessionId(sessionId)
-  const { session, items, sync, reload } = useHistoryDetail(workspaceId, valid ? sessionId : null)
-  const view = useMemo(() => buildHistoryDetail(session, items), [session, items])
+  const { session, items, names, sync, reload } = useHistoryDetail(workspaceId, valid ? sessionId : null)
+  const view = useMemo(() => buildHistoryDetail(session, items, names), [session, items, names])
   const paths = useMemo(
     () => (view ? view.items.map((i) => i.photoPath).filter((p): p is string => p !== null) : []),
     [view],

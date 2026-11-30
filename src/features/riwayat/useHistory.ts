@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SessionItemRow, SessionRow } from '../belanja/types'
 import { describeError, isOnline } from '../katalog/catalogStore'
 import type { SyncState } from '../katalog/catalogSync'
-import { fetchHistoryPage, fetchSessionDetail } from './historyStore'
-import { mergePages, splitPage } from './historyView'
+import { fetchHistoryPage, fetchProfileNames, fetchSessionDetail } from './historyStore'
+import { mergePages, nameIds, splitPage } from './historyView'
 
 const INITIAL: SyncState = { status: 'idle', lastSyncedAt: null, error: null }
 
@@ -73,6 +73,7 @@ export function useHistoryDetail(workspaceId: string, sessionId: string | null) 
     items: [],
   })
   const [sync, setSync] = useState<SyncState>(INITIAL)
+  const [names, setNames] = useState<Record<string, string>>({})
   const gen = useRef(0)
 
   const reload = useCallback(async () => {
@@ -88,6 +89,12 @@ export function useHistoryDetail(workspaceId: string, sessionId: string | null) 
       if (my !== gen.current) return
       setData(result)
       setSync({ status: 'ok', lastSyncedAt: new Date().toISOString(), error: null })
+      if (result.session) {
+        // Nama menyusul tanpa memengaruhi status memuat riwayat.
+        void fetchProfileNames(nameIds(result.session)).then((map) => {
+          if (my === gen.current) setNames(map)
+        })
+      }
     } catch (e) {
       if (my !== gen.current) return
       setSync((s) => ({ ...s, status: isOnline() ? 'error' : 'offline', error: describeError(e) }))
@@ -98,5 +105,5 @@ export function useHistoryDetail(workspaceId: string, sessionId: string | null) 
     void reload()
   }, [reload])
 
-  return { session: data.session, items: data.items, sync, reload }
+  return { session: data.session, items: data.items, names, sync, reload }
 }

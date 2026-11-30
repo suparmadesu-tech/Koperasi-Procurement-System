@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase'
 import { toSessionItemRow, toSessionRow } from '../belanja/rows'
 import { SESSION_COLUMNS, SESSION_ITEM_COLUMNS } from '../belanja/sessionStore'
 import type { ServerSession, ServerSessionItem, SessionItemRow, SessionRow } from '../belanja/types'
-import { HISTORY_PAGE_SIZE } from './historyView'
+import { HISTORY_PAGE_SIZE, buildNameMap } from './historyView'
 
 const sb = supabase as unknown as SupabaseClient
 
@@ -53,4 +53,17 @@ export async function fetchSessionDetail(
     if (page.length < ITEM_PAGE_SIZE) break
   }
   return { session: toSessionRow(head.data as unknown as ServerSession), items: rows.map(toSessionItemRow) }
+}
+
+// Nama pengguna untuk detail riwayat (FR-041). Galat baca atau baris yang disaring RLS
+// bukan galat memuat riwayat: hasilnya kosong dan tampilan memakai teks cadangan.
+export async function fetchProfileNames(ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {}
+  try {
+    const { data, error } = await sb.from('profiles').select('id, full_name').in('id', ids)
+    if (error) return {}
+    return buildNameMap(data)
+  } catch {
+    return {}
+  }
 }
