@@ -47,6 +47,7 @@ function Gate() {
             <Route path="/daftar" element={<Daftar />} />
             <Route path="/belanja" element={<Belanja />} />
             <Route path="/riwayat" element={<Riwayat />} />
+            <Route path="/riwayat/:sessionId" element={<Riwayat />} />
             <Route path="/pengaturan" element={<Pengaturan />} />
             <Route
               path="/pengaturan/admin"
