@@ -4,9 +4,9 @@ import { formatRupiah } from '../../lib/money'
 import { useCatalog } from '../katalog/useCatalog'
 import { findHit, searchProducts } from './catalogSearch'
 import { formatQuantity } from './format'
+import { queuedMessage } from './listIntents'
 import type { ListViewRow } from './listView'
-import { OpNotice } from './OpNotice'
-import { addCatalogPayload } from './payloads'
+import { EnqueueError } from './OpStatusLine'
 import { TextField } from './TextField'
 import { useListOp } from './useListOp'
 import { validateCatalogAddForm } from './validation'
@@ -49,13 +49,8 @@ export function AddCatalogForm({
       return
     }
     setErrors({})
-    await op.run('add_catalog_to_list', addCatalogPayload(v.value.productId, v.value.quantity), (r) =>
-      onDone(
-        r.data.merged === true
-          ? `${selected.name}: jumlah digabung dengan barang yang sudah ada di daftar.`
-          : `${selected.name} ditambahkan ke daftar.`,
-      ),
-    )
+    const intent = { kind: 'add_catalog', productId: v.value.productId, quantity: v.value.quantity } as const
+    await op.submit(intent, () => onDone(queuedMessage(intent, selected.name)))
   }
 
   if (!data || !search) return <p role="status">Memuat katalog dari perangkat...</p>
@@ -112,7 +107,6 @@ export function AddCatalogForm({
     )
   }
 
-  const locked = op.busy || op.pending
   return (
     <form
       noValidate
@@ -128,7 +122,7 @@ export function AddCatalogForm({
           {selected.unitName}
           {selected.price !== null ? ` · ${formatRupiah(selected.price)}` : ' · Harga belum tersedia'}
         </p>
-        <button type="button" className={btnSecondary} onClick={() => setSelectedId(null)} disabled={locked}>
+        <button type="button" className={btnSecondary} onClick={() => setSelectedId(null)} disabled={op.busy}>
           Ganti barang
         </button>
       </div>
@@ -144,7 +138,7 @@ export function AddCatalogForm({
             ? 'Boleh berpecahan, maksimal 3 angka di belakang koma.'
             : 'Satuan ini hanya menerima bilangan bulat.'
         }
-        readOnly={locked}
+        readOnly={op.busy}
       />
       {existing ? (
         <p className="text-sm">
@@ -152,16 +146,18 @@ export function AddCatalogForm({
           masukkan akan digabung dengan jumlah tersebut.
         </p>
       ) : null}
-      <OpNotice error={op.error} pending={op.pending} busy={op.busy} onRetry={() => void op.retry()} onDiscard={op.discard} />
+      <EnqueueError error={op.error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={btnPrimary} disabled={locked || !online}>
-          {op.busy ? 'Menyimpan...' : 'Tambahkan ke daftar'}
+        <button type="submit" className={btnPrimary} disabled={op.busy}>
+          {op.busy ? 'Memasukkan ke antrean...' : 'Tambahkan ke daftar'}
         </button>
-        <button type="button" className={btnSecondary} onClick={onCancel} disabled={locked}>
+        <button type="button" className={btnSecondary} onClick={onCancel} disabled={op.busy}>
           Batal
         </button>
       </div>
-      {!online ? <p className="text-sm">Anda sedang offline. Menambah barang memerlukan koneksi internet.</p> : null}
+      {!online ? (
+        <p className="text-sm">Anda sedang offline. Penambahan masuk antrean dan dikirim saat koneksi tersedia.</p>
+      ) : null}
     </form>
   )
 }

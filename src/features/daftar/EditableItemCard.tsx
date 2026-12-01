@@ -2,17 +2,19 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import { btnPrimary, btnSecondary } from '../../components/ui'
 import type { SyncStatus } from '../katalog/catalogSync'
-import { formatQuantity } from './format'
+import { queuedMessage } from './listIntents'
 import { ListItemCard } from './ListItemCard'
-import type { ListViewRow } from './listView'
-import { OpNotice } from './OpNotice'
+import type { OverlayRow } from './listOverlay'
+import { EnqueueError, RowStatusLine } from './OpStatusLine'
 import { clearPendingPhoto, setPendingPhoto, usePendingPhoto } from './pendingPhotos'
-import { deletePayload, setPhotoPayload, setQuantityPayload } from './payloads'
 import { photoDeps } from './photoDeps'
 import { preparePhoto, uploadPrepared, type PhotoPrep } from './photoFlow'
 import { TextField } from './TextField'
 import { useListOp } from './useListOp'
 import { parseQuantityInput } from './validation'
+
+export const PROVISIONAL_MESSAGE = 'Barang ini masih menunggu dikirim. Ubah atau hapus setelah terkirim.'
+export const OFFLINE_PHOTO_MESSAGE = 'Foto memerlukan koneksi internet.'
 
 export function EditableItemCard({
   row,
@@ -22,7 +24,7 @@ export function EditableItemCard({
   online,
   onFeedback,
 }: {
-  row: ListViewRow
+  row: OverlayRow
   photoUrl: string | undefined
   catalogStatus: SyncStatus
   workspaceId: string
@@ -39,9 +41,9 @@ export function EditableItemCard({
   const [photoBusy, setPhotoBusy] = useState(false)
   const [photoMsg, setPhotoMsg] = useState<string | null>(null)
 
-  const blocked = op.busy || photoBusy || op.pending || !online
-  const unit = row.unitName ? ` ${row.unitName}` : ''
-  const canAttachPhoto = row.kind === 'manual' && !row.photoPath
+  const blocked = op.busy || photoBusy || row.provisional
+  const photoBlocked = blocked || !online
+  const canAttachPhoto = row.kind === 'manual' && !row.photoPath && !row.provisional
 
   function startEdit() {
     setQtyText(row.quantity.replace('.', ','))
@@ -60,15 +62,17 @@ export function EditableItemCard({
       setEditing(false)
       return
     }
-    void op.run('list_set_quantity', setQuantityPayload(row.id, q.value), () => {
+    const intent = { kind: 'set_quantity', itemId: row.id, quantity: q.value } as const
+    void op.submit(intent, () => {
       setEditing(false)
-      onFeedback(`Jumlah ${row.name} diubah menjadi ${formatQuantity(q.value)}${unit}.`)
+      onFeedback(queuedMessage(intent, row.name, { unit: row.unitName }))
     })
   }
 
   function remove() {
     setConfirmDelete(false)
-    void op.run('list_delete', deletePayload(row.id), () => onFeedback(`${row.name} dihapus dari daftar.`))
+    const intent = { kind: 'delete', itemId: row.id } as const
+    void op.submit(intent, () => onFeedback(queuedMessage(intent, row.name)))
   }
 
   async function attach(prep: PhotoPrep) {
@@ -82,9 +86,10 @@ export function EditableItemCard({
       return
     }
     if (prep.kind !== 'ready') return
-    await op.run('list_set_photo', setPhotoPayload(row.id, prep.path), () => {
+    const intent = { kind: 'set_photo', itemId: row.id, photoPath: prep.path } as const
+    await op.submit(intent, () => {
       clearPendingPhoto(row.id)
-      onFeedback(`Foto ${row.name} dipasang.`)
+      onFeedback(queuedMessage(intent, row.name))
     })
   }
 
@@ -110,6 +115,8 @@ export function EditableItemCard({
 
   return (
     <ListItemCard row={row} photoUrl={photoUrl} catalogStatus={catalogStatus}>
+      <RowStatusLine status={row.status} />
+      {row.provisional ? <p className="text-sm">{PROVISIONAL_MESSAGE}</p> : null}
       {editing ? (
         <form
           noValidate
@@ -127,13 +134,13 @@ export function EditableItemCard({
             error={qtyError}
             inputMode={row.allowFraction ? 'decimal' : 'numeric'}
             hint={row.allowFraction ? 'Boleh berpecahan, maksimal 3 angka di belakang koma.' : 'Satuan ini hanya menerima bilangan bulat.'}
-            readOnly={op.busy || op.pending}
+            readOnly={op.busy}
           />
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className={btnPrimary} disabled={op.busy || op.pending || !online}>
-              {op.busy ? 'Menyimpan...' : 'Simpan'}
+            <button type="submit" className={btnPrimary} disabled={op.busy}>
+              {op.busy ? 'Memasukkan ke antrean...' : 'Simpan'}
             </button>
-            <button type="button" className={btnSecondary} onClick={() => setEditing(false)} disabled={op.busy || op.pending}>
+            <button type="button" className={btnSecondary} onClick={() => setEditing(false)} disabled={op.busy}>
               Batal
             </button>
           </div>
@@ -148,18 +155,19 @@ export function EditableItemCard({
           </button>
           {canAttachPhoto ? (
             pendingPhoto ? (
-              <button type="button" className={btnSecondary} onClick={() => void retryStoredPhoto()} disabled={blocked}>
+              <button type="button" className={btnSecondary} onClick={() => void retryStoredPhoto()} disabled={photoBlocked}>
                 {photoBusy ? 'Mengunggah...' : 'Coba unggah foto lagi'}
               </button>
             ) : (
-              <button type="button" className={btnSecondary} onClick={() => fileRef.current?.click()} disabled={blocked}>
+              <button type="button" className={btnSecondary} onClick={() => fileRef.current?.click()} disabled={photoBlocked}>
                 {photoBusy ? 'Memproses foto...' : 'Tambah foto'}
               </button>
             )
           ) : null}
         </div>
       )}
-      <OpNotice error={op.error} pending={op.pending} busy={op.busy} onRetry={() => void op.retry()} onDiscard={op.discard} />
+      {canAttachPhoto && !online ? <p className="text-xs text-ink/75">{OFFLINE_PHOTO_MESSAGE}</p> : null}
+      <EnqueueError error={op.error} />
       {photoMsg ? (
         <p role="alert" className="text-sm text-red-900">
           {photoMsg}

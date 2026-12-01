@@ -50,6 +50,8 @@ export interface SyncEngine {
   start(): void
   handleOnline(): void
   handleVisibility(state: string): void
+  // Menghentikan engine sebelum Dexie ditutup: timer dibersihkan, drain yang berjalan ditunggu.
+  dispose(): Promise<void>
 }
 
 const INITIAL: QueueSnapshot = {
@@ -73,6 +75,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   let rerun = false
   let idle: Promise<void> = Promise.resolve()
   let wakeHandle: unknown = null
+  let disposed = false
 
   const publish = (patch: Partial<QueueSnapshot>) => {
     snapshot = { ...snapshot, ...patch }
@@ -102,7 +105,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   function scheduleWake(at: number | null) {
     if (wakeHandle !== null) deps.timers.clear(wakeHandle)
     wakeHandle = null
-    if (at === null) return
+    if (at === null || disposed) return
     wakeHandle = deps.timers.set(() => {
       wakeHandle = null
       requestDrain()
@@ -156,6 +159,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   }
 
   function requestDrain(): void {
+    if (disposed) return
     void runDrain()
   }
 
@@ -219,6 +223,13 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       await db.ops.bulkDelete(ids)
       await refreshSnapshot()
       return ids.length
+    },
+
+    async dispose() {
+      disposed = true
+      if (wakeHandle !== null) deps.timers.clear(wakeHandle)
+      wakeHandle = null
+      await idle
     },
 
     start: requestDrain,

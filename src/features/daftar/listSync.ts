@@ -18,6 +18,7 @@ let channel: RealtimeChannel | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let running = false
 let rerun = false
+let runStartedAt: number | null = null
 
 function setState(patch: Partial<SyncState>) {
   state = { ...state, ...patch }
@@ -25,6 +26,9 @@ function setState(patch: Partial<SyncState>) {
 }
 
 export const getListSyncState = (): SyncState => state
+
+// Awal penyelarasan terakhir yang dimulai; dipakai tampilan Daftar untuk menyusun perubahan yang menunggu.
+export const getListRunStartedAt = (): number | null => runStartedAt
 
 export function subscribeListSyncState(listener: () => void): () => void {
   listeners.add(listener)
@@ -45,6 +49,7 @@ async function run() {
     return
   }
   running = true
+  runStartedAt = Date.now()
   setState({ status: 'syncing', error: null })
   try {
     await refreshList(workspaceId)

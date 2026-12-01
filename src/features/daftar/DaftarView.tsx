@@ -5,6 +5,7 @@ import { formatTimeJakarta } from './format'
 import { AddArea } from './AddArea'
 import { EditableItemCard } from './EditableItemCard'
 import { ListSummaryCard } from './ListSummaryCard'
+import { UnattachedNotice } from './OpStatusLine'
 import { usePhotoUrls } from './photoUrls'
 import { useDaftar } from './useList'
 import { useOnline } from './useOnline'
@@ -107,8 +108,8 @@ export function DaftarView({ workspaceId }: { workspaceId: string }) {
         <>
           {sync.status === 'offline' ? (
             <Notice>
-              Anda sedang offline. Daftar di bawah adalah data terakhir yang tersimpan di perangkat dan mungkin
-              belum terbaru. Foto, penambahan, dan perubahan barang memerlukan koneksi internet.
+              Anda sedang offline. Daftar di bawah adalah data terakhir dari server yang ada di perangkat, ditambah
+              perubahan Anda yang menunggu dikirim. Daftar di server bisa berbeda. Foto memerlukan koneksi internet.
             </Notice>
           ) : null}
           {sync.status === 'error' ? (
@@ -117,11 +118,12 @@ export function DaftarView({ workspaceId }: { workspaceId: string }) {
               {sync.error ? <span className="mt-1 block break-words text-xs">Rincian: {sync.error}</span> : null}
             </Notice>
           ) : null}
+          {view.unattached.length > 0 ? <UnattachedNotice items={view.unattached} /> : null}
           {view.rows.length === 0 ? (
             <EmptyState sync={sync} />
           ) : (
             <>
-              <ListSummaryCard summary={view.summary} />
+              <ListSummaryCard summary={view.summary} pendingCount={view.pendingCount} />
               <ul className="space-y-3">
                 {view.rows.map((row) => (
                   <EditableItemCard

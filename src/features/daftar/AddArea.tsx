@@ -57,15 +57,15 @@ export function AddArea({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={btnPrimary} onClick={() => setMode('catalog')} disabled={!online}>
+        <button type="button" className={btnPrimary} onClick={() => setMode('catalog')}>
           Tambah dari katalog
         </button>
-        <button type="button" className={btnSecondary} onClick={() => setMode('manual')} disabled={!online}>
+        <button type="button" className={btnSecondary} onClick={() => setMode('manual')}>
           Tambah barang manual
         </button>
       </div>
       {!online ? (
-        <p className="text-sm">Anda sedang offline. Menambah, mengubah, dan menghapus barang memerlukan koneksi internet.</p>
+        <p className="text-sm">Anda sedang offline. Perubahan akan masuk antrean dan dikirim saat koneksi tersedia.</p>
       ) : null}
     </div>
   )

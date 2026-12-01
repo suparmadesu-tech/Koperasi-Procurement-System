@@ -4,7 +4,10 @@ import type { SyncState } from '../katalog/catalogSync'
 import { useCatalog } from '../katalog/useCatalog'
 import { listQuery } from './listStore'
 import { acquireListSync, getListSyncState, requestListRefresh, subscribeListSyncState } from './listSync'
-import { buildListView, type ListView } from './listView'
+import { useAuth } from '../../auth/AuthProvider'
+import { buildOverlayView, type OverlayView } from './listOverlay'
+import { filterUnsettledDone, PAGE_SESSION_START } from './overlaySettle'
+import { useListOps, useRefreshMark } from './useListOps'
 import type { ListItemRow } from './types'
 
 export function useListSyncState(): SyncState {
@@ -41,11 +44,19 @@ export function useDaftar(workspaceId: string | null) {
   const catalog = useCatalog(workspaceId)
   const list = useListItems(workspaceId)
 
-  const view: ListView | null = useMemo(
-    () => (list.items && catalog.data ? buildListView(list.items, catalog.data) : null),
-    [list.items, catalog.data],
+  const { state } = useAuth()
+  const userId = state.status === 'ready' ? state.user.id : null
+  const opsState = useListOps(userId, workspaceId)
+  const mark = useRefreshMark(list.items)
+  // Baris server + operasi antrean milik pengguna ini; tidak menulis ke listItems.
+  const view: OverlayView | null = useMemo(
+    () =>
+      list.items && catalog.data && opsState.ops
+        ? buildOverlayView(list.items, catalog.data, filterUnsettledDone(opsState.ops, mark, PAGE_SESSION_START))
+        : null,
+    [list.items, catalog.data, opsState.ops, mark],
   )
-  const readError = list.readError ?? catalog.readError
+  const readError = list.readError ?? catalog.readError ?? opsState.readError
 
   return {
     view,

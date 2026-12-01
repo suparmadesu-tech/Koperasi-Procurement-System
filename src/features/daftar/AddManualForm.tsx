@@ -1,15 +1,17 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { btnPrimary, btnSecondary } from '../../components/ui'
-import { OpNotice } from './OpNotice'
+import { createIdSlot, queuedMessage, type IdSlot } from './listIntents'
+import { EnqueueError } from './OpStatusLine'
 import { setPendingPhoto } from './pendingPhotos'
 import { photoDeps } from './photoDeps'
 import { preparePhoto } from './photoFlow'
-import { addManualPayload } from './payloads'
 import { TextField } from './TextField'
 import { useListOp } from './useListOp'
 import { validateManualItemForm } from './validation'
 
 type FieldKey = 'name' | 'unit' | 'quantity' | 'note'
+
+export const OFFLINE_PHOTO_MESSAGE = 'Foto memerlukan koneksi internet.'
 
 export function AddManualForm({
   workspaceId,
@@ -31,7 +33,10 @@ export function AddManualForm({
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [preparing, setPreparing] = useState(false)
-  const locked = op.busy || preparing || op.pending
+  const locked = op.busy || preparing
+  // ID barang dibuat sekali per formulir; dipakai ulang bila memasukkan ke antrean diulang.
+  const idSlot = useRef<IdSlot | null>(null)
+  if (idSlot.current === null) idSlot.current = createIdSlot(() => crypto.randomUUID())
 
   async function submit() {
     const v = validateManualItemForm({ name, unit, quantityText: qty, note })
@@ -41,6 +46,10 @@ export function AddManualForm({
     }
     setErrors({})
     setPhotoError(null)
+    if (file && !online) {
+      setPhotoError(`${OFFLINE_PHOTO_MESSAGE} Hapus pilihan foto atau tunggu sampai online.`)
+      return
+    }
 
     setPreparing(true)
     const prep = await preparePhoto(photoDeps, workspaceId, file)
@@ -50,16 +59,16 @@ export function AddManualForm({
       return
     }
 
-    const id = crypto.randomUUID()
+    const slot = idSlot.current
+    if (slot === null) return
+    const id = slot.get()
     const photoPath = prep.kind === 'ready' ? prep.path : null
     const later = prep.kind === 'upload_failed' ? prep : null
-    await op.run('list_add_manual', addManualPayload({ id, ...v.value, photoPath }), () => {
+    const intent = { kind: 'add_manual', id, ...v.value, photoPath } as const
+    await op.submit(intent, () => {
+      slot.reset()
       if (later) setPendingPhoto(id, { blob: later.blob, mime: later.mime })
-      onDone(
-        later
-          ? `${v.value.name} ditambahkan, tetapi fotonya belum terunggah. Gunakan tombol foto pada barang itu untuk mencoba lagi.`
-          : `${v.value.name} ditambahkan ke daftar.`,
-      )
+      onDone(queuedMessage(intent, v.value.name, { photoPending: later !== null }))
     })
   }
 
@@ -109,23 +118,30 @@ export function AddManualForm({
           id="manual-foto"
           type="file"
           accept="image/*"
-          disabled={locked}
+          disabled={locked || !online}
+          aria-describedby="manual-foto-info"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           className="block w-full text-base file:mr-3 file:min-h-12 file:cursor-pointer file:rounded-md file:border-0 file:bg-white file:px-4 file:ring-1 file:ring-black/25"
         />
-        <p className="text-xs text-ink/75">Barang manual tidak memiliki harga di daftar. Harga diisi saat belanja.</p>
+        <p id="manual-foto-info" className="text-xs text-ink/75">
+          {online
+            ? 'Barang manual tidak memiliki harga di daftar. Harga diisi saat belanja.'
+            : OFFLINE_PHOTO_MESSAGE}
+        </p>
         {photoError ? <p className="text-sm text-red-900">{photoError}</p> : null}
       </div>
-      <OpNotice error={op.error} pending={op.pending} busy={op.busy} onRetry={() => void op.retry()} onDiscard={op.discard} />
+      <EnqueueError error={op.error} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={btnPrimary} disabled={locked || !online}>
-          {preparing ? 'Memproses foto...' : op.busy ? 'Menyimpan...' : 'Tambahkan ke daftar'}
+        <button type="submit" className={btnPrimary} disabled={locked}>
+          {preparing ? 'Memproses foto...' : op.busy ? 'Memasukkan ke antrean...' : 'Tambahkan ke daftar'}
         </button>
         <button type="button" className={btnSecondary} onClick={onCancel} disabled={locked}>
           Batal
         </button>
       </div>
-      {!online ? <p className="text-sm">Anda sedang offline. Menambah barang memerlukan koneksi internet.</p> : null}
+      {!online ? (
+        <p className="text-sm">Anda sedang offline. Penambahan masuk antrean dan dikirim saat koneksi tersedia.</p>
+      ) : null}
     </form>
   )
 }

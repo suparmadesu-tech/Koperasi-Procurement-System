@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { LOCAL_DB_NAME, LOCAL_STORAGE_PREFIX } from './constants';
 import { closeDb } from './db';
+import { runBeforeClear } from './shutdown-hooks';
 
 const DELETE_TIMEOUT_MS = 3000;
 
@@ -16,7 +17,8 @@ async function deleteWithDexie(): Promise<void> {
   }
 }
 
-export function clearLocalData(): Promise<void> {
+export async function clearLocalData(): Promise<void> {
+  await runBeforeClear();
   try {
     const keys: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {

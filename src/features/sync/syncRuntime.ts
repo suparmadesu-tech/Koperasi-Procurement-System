@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getDb } from '../../lib/db'
+import { getDb, type KpsDb } from '../../lib/db'
+import { registerBeforeClear } from '../../lib/shutdown-hooks'
 import { refreshSupabaseSession, sbClient } from '../belanja/rpcDeps'
 import { sessionMessageForCode } from '../belanja/sessionErrors'
 import { toRpcCall } from '../belanja/sessionRpc'
@@ -48,12 +49,17 @@ async function currentUserId(): Promise<string | null> {
 }
 
 let engine: SyncEngine | null = null
+let engineDb: KpsDb | null = null
 
+// Engine memegang instance Dexie dari saat dibuat. Bila Dexie ditutup lalu dibuat ulang (keluar, masuk lagi),
+// engine lama dibuang dan yang baru dibuat di atas instance baru.
 export function getSyncEngine(): SyncEngine {
-  if (engine) return engine
+  if (engine && engineDb === getDb()) return engine
+  if (engine) void engine.dispose()
   const locks = (typeof navigator !== 'undefined' ? (navigator as unknown as { locks?: LockManagerLike }).locks : undefined) ?? null
+  engineDb = getDb()
   engine = createSyncEngine({
-    db: getDb(),
+    db: engineDb,
     now: () => Date.now(),
     isOnline,
     getUserId: currentUserId,
@@ -85,3 +91,14 @@ export function startSyncRuntime(): () => void {
     document.removeEventListener('visibilitychange', onVisible)
   }
 }
+
+// Menghentikan engine sebelum Dexie dihapus: timer dibersihkan dan drain yang berjalan ditunggu (dengan batas waktu).
+export async function disposeSyncEngine(timeoutMs = 3000): Promise<void> {
+  const e = engine
+  engine = null
+  engineDb = null
+  if (!e) return
+  await Promise.race([e.dispose(), new Promise<void>((resolve) => setTimeout(resolve, timeoutMs))])
+}
+
+registerBeforeClear(() => disposeSyncEngine())

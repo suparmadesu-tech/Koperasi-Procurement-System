@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { SyncRuntimeBridge } from './features/sync/SyncRuntimeBridge';
 import Layout from './components/Layout';
 import LogoutButton from './components/LogoutButton';
 import RequireRole from './components/RequireRole';
@@ -71,6 +72,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <SyncRuntimeBridge />
         <Gate />
       </AuthProvider>
     </BrowserRouter>
