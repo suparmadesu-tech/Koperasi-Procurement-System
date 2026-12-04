@@ -7,6 +7,7 @@ import RequireRole from './components/RequireRole';
 import StatusScreen from './components/StatusScreen';
 import { btnPrimary } from './components/ui';
 import AdminArea from './pages/AdminArea';
+import Antrean from './pages/Antrean';
 import Belanja from './pages/Belanja';
 import Daftar from './pages/Daftar';
 import Katalog from './pages/Katalog';
@@ -47,6 +48,7 @@ function Gate() {
             <Route path="/katalog" element={<Katalog />} />
             <Route path="/daftar" element={<Daftar />} />
             <Route path="/belanja" element={<Belanja />} />
+            <Route path="/antrean" element={<Antrean />} />
             <Route path="/riwayat" element={<Riwayat />} />
             <Route path="/riwayat/:sessionId" element={<Riwayat />} />
             <Route path="/pengaturan" element={<Pengaturan />} />

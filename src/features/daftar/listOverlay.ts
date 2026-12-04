@@ -62,7 +62,7 @@ export function failureReason(op: Pick<QueuedOp, 'failure_kind' | 'error_code' |
   return messageForCode(op.error_code, op.error_message ?? undefined)
 }
 
-const TYPE_LABEL: Record<string, string> = {
+export const TYPE_LABEL: Record<string, string> = {
   add_catalog_to_list: 'Tambah dari katalog',
   list_add_manual: 'Tambah barang manual',
   list_set_quantity: 'Ubah jumlah',

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
+import { ForeignQueueBanner, QueueHeaderLink } from '../features/antrean/QueueNotice';
 import { NAV_ITEMS, filterByRole } from '../lib/roles';
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -10,11 +11,17 @@ export default function Layout({ children }: { children: ReactNode }) {
 
    return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-10 flex items-baseline justify-between gap-3 border-b border-black/10 bg-paper px-4 py-3">
+      <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-black/10 bg-paper px-4 py-3">
         <span className="text-lg font-semibold">KPS</span>
-        <span className="truncate text-sm text-ink/75">{state.workspace.name}</span>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="truncate text-sm text-ink/75">{state.workspace.name}</span>
+          <QueueHeaderLink />
+        </div>
       </header>
-      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-5">{children}</main>
+      <main className="mx-auto w-full max-w-md flex-1 px-4 pb-28 pt-5">
+        <ForeignQueueBanner />
+        {children}
+      </main>
       <nav
         aria-label="Menu utama"
         className="fixed inset-x-0 bottom-0 z-10 border-t border-black/10 bg-white pb-[env(safe-area-inset-bottom)]"

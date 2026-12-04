@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { formatRupiah } from '../../lib/money'
 import { pendingNote } from './listOverlay'
 import { unpricedLabel, type ListSummary } from './listView'
@@ -12,9 +13,14 @@ export function ListSummaryCard({ summary, pendingCount = 0 }: { summary: ListSu
       <p className="text-2xl font-semibold">{formatRupiah(summary.total)}</p>
       <p className="text-sm">{summary.itemCount} barang</p>
       {pending ? (
-        <p role="status" className="text-sm font-semibold">
-          {pending}.
-        </p>
+        <div>
+          <p role="status" className="text-sm font-semibold">
+            {pending}.
+          </p>
+          <Link to="/antrean" className="inline-flex min-h-12 items-center text-sm font-semibold underline">
+            Lihat antrean
+          </Link>
+        </div>
       ) : null}
       {summary.incomplete ? (
         <div className="mt-2 text-sm">
